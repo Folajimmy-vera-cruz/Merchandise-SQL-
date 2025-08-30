@@ -1,0 +1,117 @@
+select *
+from merchandise;
+
+#updating sales per unit column
+ALTER TABLE merchandise
+ADD COLUMN amount_decimal DECIMAL(10,2);
+
+UPDATE merchandise
+SET amount_decimal = CAST(REPLACE(Sales_per_Unit, '$', '') AS DECIMAL(10,2));
+
+ALTER TABLE merchandise DROP COLUMN Sales_per_Unit;
+
+ALTER TABLE merchandise CHANGE amount_decimal Sales_per_Unit DECIMAL(10,2);
+
+#adding a new column for total without shipping
+ALTER TABLE merchandise 
+ADD COLUMN total_sales_ws DECIMAL(10,2);
+
+UPDATE merchandise 
+SET total_sales_ws = Sales_Price * Quantity;
+
+# Overall sales trend
+select product_category as category, Product_ID as product, sum(total_sales_ws) as sales 
+from merchandise 
+group by 1,2;
+
+# Which product categories perform the best?
+select distinct(Product_Category) as Category, count(*) as total_sales, sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise 
+group by 1;
+
+# What are the most and least popular products?
+ALTER TABLE merchandise
+ADD COLUMN amount_decimal DECIMAL(10,2);
+
+UPDATE merchandise
+SET amount_decimal = CAST(REPLACE(Total_sales, '$', '') AS DECIMAL(10,2));
+
+ALTER TABLE merchandise DROP COLUMN Total_Sales;
+
+ALTER TABLE merchandise CHANGE amount_decimal total_sales DECIMAL(10,2);
+
+select distinct(Product_ID) as product, Product_Category as category, count(*) as sales_count, sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+group by 1, 2
+order by sales_count desc;
+
+
+#How does location affect sales performance?
+select distinct(order_location) as location, count(*) as sales, sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+group by 1
+order by total_rev desc;
+
+#What impact does international shipping have on sales?
+select 
+  order_location as location,
+  sum(case when International_shipping = 'Yes' then 1 else 0 end) as International_shipping_yes,
+  sum(case when International_shipping = 'No' then 1 else 0 end) as International_shipping_no,
+  count(*) as sales,
+  sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+group by order_location
+order by total_rev desc;
+
+#What is the demographic profile of buyers?
+select
+case when Buyer_Age <= "26" then "Young Adults"
+when Buyer_Age  >="27" then "Adults"
+else "Oldies"end as customer_segment,
+count(*) as sales,
+sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+group by customer_segment
+order by total_rev;
+
+#How do ratings and reviews correlate with sales?
+select 
+case when Rating = "5" then "Execellent" 
+when Rating = "4" then "Very Good"
+when Rating = "3" then "Good"
+when Rating = "2" then "Bad"
+when Rating = "1" then "Very Bad"
+else "No Rating" end as reviews,
+count(*) as sales, 
+sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+group by reviews
+order by total_rev desc;
+
+
+#What are the trends in shipping charges?
+ALTER TABLE merchandise
+ADD COLUMN amount_decimal DECIMAL(10,2);
+
+UPDATE merchandise
+SET amount_decimal = CAST(REPLACE(Shipping_Charges, '$', '') AS DECIMAL(10,2));
+
+ALTER TABLE merchandise DROP COLUMN Shipping_Charges;
+
+ALTER TABLE merchandise CHANGE amount_decimal Shipping_cost DECIMAL(10,2);
+
+select distinct(order_location) as Location, 
+count(*) as sales, 
+sum(Shipping_Cost) as Shipping_cost,
+sum(total_sales) as total_rev_ws, 
+sum(total_sales_ws) as total_rev
+from merchandise
+where International_Shipping = "Yes"
+group by Location
+order by 5 desc;
